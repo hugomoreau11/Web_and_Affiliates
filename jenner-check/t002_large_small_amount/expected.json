@@ -1,0 +1,18 @@
+{
+  "_captured_at": "2026-12-08T04:32:55.243593Z",
+  "_captured_run_id": "r_ff00efba7d5046daa4fddf78f91b9e80",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: The data set WORK.LOAN has 4 observations and 2 variables.",
+    "NOTE: Table WORK.ALL_BY_CLASSTRANSLATION created, with 2 rows and 24 columns."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}

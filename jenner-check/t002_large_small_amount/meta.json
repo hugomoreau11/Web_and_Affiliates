@@ -1,0 +1,7 @@
+{
+  "bundle": "t002_large_small_amount",
+  "source_file": "Large_Small_Test_Ammount.sas",
+  "source_blob_sha": "adc2f6995c87767da197fa4f6fbf1aabdccb9e39",
+  "source_commit": "48c58e08e13bbb1c13033885e402f2307f759035",
+  "notes": "whole script; WORK.ALL_APPS_DEC2019_0001 and DW.LOAN mocked with datalines in autoexec (libname dw -> work), validvarname=any for name literals"
+}

@@ -1,0 +1,7 @@
+{
+  "bundle": "t003_month_end_leads",
+  "source_file": "Month_End_Rev.sas",
+  "source_blob_sha": "c9e814a4d7df51aef93d2bde7cc146576efa3f64",
+  "source_commit": "48c58e08e13bbb1c13033885e402f2307f759035",
+  "notes": "lines 1-50: LEADS_2 affiliate re-mapping data step and de-dup sorts; final_set_20210801 mocked with datalines in autoexec"
+}

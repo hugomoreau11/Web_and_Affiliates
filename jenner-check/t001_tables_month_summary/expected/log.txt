@@ -1,0 +1,101 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2
+3          /* sample stand-in for the ALL_LEADS_3 table the script expects */
+4          data ALL_LEADS_3;
+5          	input SOURCE & $20. LEADSTATE : $2. LEADYRMONTH ENTYRMONTH BOOKED_MONTH
+6          		  LEADMONTH TOTALLEADS PREAPPROVED_FLAG BOOKED NETLOANAMOUNT;
+7          	datalines;
+16         ;
+17         run;
+NOTE: DATA WORK.ALL_LEADS_3
+
+NOTE: Processing inline DATALINES (8 lines)
+
+NOTE: The data set WORK.ALL_LEADS_3 has 8 observations and 10 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+18
+19         %LET LEADMONTH = 04;
+20         %LET LEADYRMONTH = 202004;
+21         %LET BOOK_MONTH = 04;
+22
+23         TITLE;
+24
+25         PROC FORMAT;
+26         	PICTURE PCTPIC(ROUND) LOW - HIGH = '09.00%';
+27         RUN;
+NOTE: PROC FORMAT library=WORK
+
+NOTE: Format PCTPIC has been output.
+28
+29         PROC SORT
+30         	DATA = ALL_LEADS_3;
+31         	BY SOURCE;
+32         RUN;
+NOTE: PROC SORT data=WORK.ALL_LEADS_3
+
+NOTE: There were 8 observations read from the data set WORK.ALL_LEADS_3.
+NOTE: The data set WORK.ALL_LEADS_3 has 8 observations and 10 variables.
+NOTE: PROC SORT statement used.
+33
+34         ODS EXCEL OPTIONS(SHEET_INTERVAL = "None");
+NOTE: ODS EXCEL: no FILE=/BODY= given; defaulting output to sasexcl.xlsx.
+35         TITLE "Month Summary";
+36
+37         PROC TABULATE
+38         	DATA = ALL_LEADS_3;
+39         	CLASS LEADYRMONTH LEADSTATE;
+40         	VAR TOTALLEADS PREAPPROVED_FLAG BOOKED NETLOANAMOUNT;
+41         	TABLES LEADSTATE ALL,
+42         		   TOTALLEADS * F = comma18.0
+43         		   PREAPPROVED_FLAG = "# Auto Apprv" * F = comma18.0
+44         		   PREAPPROVED_FLAG = "% approve" * ROWPCTSUM < TOTALLEADS > * F
+45         			= PCTPIC. / NOCELLMERGE;
+46         	WHERE LEADYRMONTH = &LEADYRMONTH;
+47         RUN;
+NOTE: PROC TABULATE
+48
+49         PROC TABULATE
+50         	DATA = ALL_LEADS_3;
+51         	CLASS BOOKED_MONTH LEADSTATE;
+52         	VAR TOTALLEADS PREAPPROVED_FLAG BOOKED NETLOANAMOUNT;
+53         	TABLES LEADSTATE ALL,
+54         		   BOOKED = "Booked" * F = comma18.0
+55         		   NETLOANAMOUNT = "$ Booked" * F = dollar18.0
+56         		   NETLOANAMOUNT * MEAN = "avg adv" * F = dollar18.0
+57         			/ NOCELLMERGE;
+58         	WHERE BOOKED_MONTH = &BOOK_MONTH & ENTYRMONTH = &LEADYRMONTH;
+59         RUN;
+NOTE: PROC TABULATE
+60
+61         TITLE "Web Leads";
+62
+63         PROC TABULATE
+64         	DATA = ALL_LEADS_3;
+65         	CLASS LEADYRMONTH LEADSTATE;
+66         	VAR TOTALLEADS PREAPPROVED_FLAG BOOKED NETLOANAMOUNT;
+67         	TABLES LEADSTATE ALL,
+68         		   TOTALLEADS * F = comma18.0
+69         		   PREAPPROVED_FLAG = "# Auto Apprv" * F = comma18.0
+70         		   PREAPPROVED_FLAG = "% approve" * ROWPCTSUM < TOTALLEADS > * F
+71         			= PCTPIC. / NOCELLMERGE;
+72         	BY SOURCE LEADMONTH;
+73         	WHERE SOURCE = 'Web Leads' & LEADYRMONTH = &LEADYRMONTH;
+74         RUN;
+NOTE: PROC TABULATE
+75
+76         PROC TABULATE
+77         	DATA = ALL_LEADS_3;
+78         	CLASS BOOKED_MONTH LEADSTATE;
+79         	VAR TOTALLEADS PREAPPROVED_FLAG BOOKED NETLOANAMOUNT;
+80         	TABLES LEADSTATE ALL,
+81         		   BOOKED = "BOOKED" * F = comma18.0
+82         		   NETLOANAMOUNT = "$ BOOKED" * F = dollar18.0
+83         		   NETLOANAMOUNT * MEAN = "avg adv" * F = dollar18.0
+84         			/ NOCELLMERGE;
+85         	WHERE SOURCE = 'Web Leads' & BOOKED_MONTH = &BOOK_MONTH & ENTYRMONTH = &LEADYRMONTH;
+86         RUN;
+NOTE: PROC TABULATE
+87

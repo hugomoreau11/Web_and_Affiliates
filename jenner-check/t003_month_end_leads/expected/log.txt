@@ -1,0 +1,100 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2
+3          /* sample stand-in for the final_set_20210801 table the script reads */
+4          data WORK.final_set_20210801;
+5          	input ssn : $9. Branch : $4. state : $2. affiliate : $4. leaddate : date9.
+6          		  ApplicationEnterDate : datetime20. APP;
+7          	format leaddate date9. ApplicationEnterDate datetime20.;
+8          	datalines;
+15         ;
+16         run;
+NOTE: DATA WORK.FINAL_SET_20210801
+
+NOTE: Processing inline DATALINES (6 lines)
+
+NOTE: The data set WORK.FINAL_SET_20210801 has 6 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+17
+18         *** CHANGE ONLY WHEN ROSTER FILE CHANGES ------------------------- ***;
+19         %LET ROSTER_LOC =
+20         "\\rmc.local\dfsroot\Dept\Marketing\Analytics\GEO\FOR SAS\BranchRoster.xlsx";
+21
+22         data _null_;
+23         	call symput("importfile",
+24         		"WORK.final_set_20210801");
+25         run;
+NOTE: DATA _null_
+
+
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+26
+27         PROC SQL;
+28            CREATE TABLE WORK.LEADS AS
+29            SELECT *
+30               FROM WORK.final_set_20210801 t1;
+31         QUIT;
+NOTE: PROC SQL 
+
+NOTE: Table WORK.LEADS created, with 6 rows and 7 columns.
+NOTE: PROC SQL statement used.
+32
+33         DATA LEADS_2;
+34         	SET LEADS;
+35         	LENGTH APPYRMONTH 6.;
+36         	APPDATE_SAS = 'ApplicationEnterDate'N;
+37         	APPMONTH = month(datepart(APPDATE_SAS));
+38         	APPYEAR = year(datepart(APPDATE_SAS));
+39
+40         	IF APPMONTH < 10 THEN APPYRMONTH = CAT(APPYEAR, '0', APPMONTH);
+41         	ELSE APPYRMONTH = CAT(APPYEAR, APPMONTH);
+42
+43         	if Branch in ('0301' '0160' '0309' '0118' '0126' '0308') and
+44         			leaddate > '11may2021'd and
+45         			affiliate = 'DOT' or
+46         		state = 'SC' and
+47         			leaddate > '06jun2021'd and
+48         			affiliate = 'DOT' or
+49         		state in ('NM' 'VA' 'WI') and
+50         			leaddate > '20jun2021'd and
+51         			affiliate = 'DOT' or
+52         		state in ('NC' 'MO' 'TN') and
+53         			leaddate > '27jul2021'd and
+54         			affiliate = 'DOT'
+55         		then affiliate = 'API';
+56         	TOTALAPPS = APP;
+57         RUN;
+NOTE: DATA WORK.LEADS_2
+
+NOTE: Character values have been converted to numeric values at the places given by: (Line):(Column).
+
+NOTE: There were 6 observations read from the data set WORK.LEADS.
+NOTE: The data set WORK.LEADS_2 has 6 observations and 12 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+58
+59         proc sort
+60         	data = LEADS_2 out = LEADS;
+61         	by descending ApplicationEnterDate;
+62         RUN;
+NOTE: PROC SORT data=WORK.LEADS_2
+
+NOTE: There were 6 observations read from the data set WORK.LEADS_2.
+NOTE: The data set WORK.LEADS has 6 observations and 12 variables.
+NOTE: PROC SORT statement used.
+63
+64         proc sort
+65         	data = LEADS nodupkey out = APPS_2;
+66         	by ssn;
+67         RUN;
+NOTE: PROC SORT data=WORK.LEADS
+
+NOTE: There were 6 observations read from the data set WORK.LEADS.
+NOTE: 1 observations with duplicate key values were deleted.
+NOTE: The data set WORK.APPS_2 has 5 observations and 12 variables.
+NOTE: PROC SORT statement used.

@@ -1,0 +1,364 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2          options validvarname=any; /* Enterprise Guide default; the script uses name literals such as 'Total Apps'n */
+NOTE: Option VALIDVARNAME changed to ANY.
+3
+4          /* sample stand-ins for the tables the script reads: the Dec 2019 apps
+5             table and the DW.LOAN table (DW is pointed at WORK for this run) */
+6          libname dw (work);
+NOTE: Library DW uses 1 concatenated paths.
+7
+8          data WORK.ALL_APPS_DEC2019_0001;
+9          	input BRACCTNO : $8. SSN : $9. renew_bracctno : $8. old_AmtPaidLast
+10         		  APPYRMONTH ENTYRMONTH TOTALAPPS PREAPPROVED_FLAG BOOKED
+11         		  TOTALAPPCOST TOTALLOANCOST COSTPERLOAN ClassTranslation : $12.;
+12         	datalines;
+18         ;
+19         run;
+NOTE: DATA WORK.ALL_APPS_DEC2019_0001
+
+NOTE: Processing inline DATALINES (5 lines)
+
+NOTE: The data set WORK.ALL_APPS_DEC2019_0001 has 5 observations and 13 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+20
+21         data dw.LOAN;
+22         	input BRACCTNO : $8. NETLOANAMOUNT;
+23         	datalines;
+28         ;
+29         run;
+NOTE: DATA DW.LOAN
+
+NOTE: Processing inline DATALINES (4 lines)
+
+NOTE: The data set DW.LOAN has 4 observations and 2 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+30
+31         data _null_;
+32         	call symput("REPORTS_TABLE",
+33         		"WORK.ALL_APPS_DEC2019_0001");
+34         run;
+NOTE: DATA _null_
+
+
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+35
+36         data REPORTS_TABLE_4;
+37         	*** BranchNumber as string, checknumber as string ------------ ***;
+38         	set &REPORTS_TABLE;
+39         	if length(SSN) lt 7 then SSN = cats(repeat('0',7-1-length(SSN)),SSN);
+40         run;
+NOTE: DATA WORK.REPORTS_TABLE_4
+
+
+NOTE: There were 5 observations read from the data set WORK.ALL_APPS_DEC2019_0001.
+NOTE: The data set WORK.REPORTS_TABLE_4 has 5 observations and 13 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+41
+42         DATA LOAN;
+43         	SET dw.LOAN(
+44         		KEEP = BRACCTNO NETLOANAMOUNT);
+45         RUN;
+NOTE: DATA WORK.LOAN
+
+
+NOTE: There were 4 observations read from the data set DW.LOAN.
+NOTE: The data set WORK.LOAN has 4 observations and 2 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+46
+47         PROC SORT
+48         	DATA = REPORTS_TABLE_4;
+49         	BY BRACCTNO;
+50         RUN;
+NOTE: PROC SORT data=WORK.REPORTS_TABLE_4
+
+NOTE: There were 5 observations read from the data set WORK.REPORTS_TABLE_4.
+NOTE: The data set WORK.REPORTS_TABLE_4 has 5 observations and 13 variables.
+NOTE: PROC SORT statement used.
+51
+52         PROC SORT
+53         	DATA = LOAN;
+54         	BY BRACCTNO;
+55         RUN;
+NOTE: PROC SORT data=WORK.LOAN
+
+NOTE: There were 4 observations read from the data set WORK.LOAN.
+NOTE: The data set WORK.LOAN has 4 observations and 2 variables.
+NOTE: PROC SORT statement used.
+56
+57         DATA REPORTS_TABLE_5;
+58         	MERGE REPORTS_TABLE_4(IN = x) LOAN(IN = y);
+59         	BY BRACCTNO;
+60         	IF x = 1;
+61
+62         	/*OG*/
+63         	*DROP NETLOANAMOUNT;
+64         	*RENAME TILA_LNAMT = NETLOANAMOUNT;
+65         	/*OG*/
+66         RUN;
+NOTE: DATA WORK.REPORTS_TABLE_5
+
+
+NOTE: There were 5 observations read from the data set WORK.REPORTS_TABLE_4.
+NOTE: There were 4 observations read from the data set WORK.LOAN.
+NOTE: The data set WORK.REPORTS_TABLE_5 has 5 observations and 14 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+67
+68         DATA REPORTS_TABLE;
+69         	SET REPORTS_TABLE_5;
+70         	old_AmtPaidLast = SUM(old_AmtPaidLast, 0);
+71         	renew_amt = 0;
+72         	IF renew_bracctno NE "" THEN RENEW_FLAG = 1;
+73         	ELSE RENEW_FLAG = 0;
+74         	IF RENEW_FLAG = 1 THEN renew_amt = NETLOANAMOUNT - old_AmtPaidLast;
+75         	NEW_AMT = 0;
+76         	IF RENEW_FLAG = 0 THEN NEW_AMT = NETLOANAMOUNT;
+77         	TOTALAPPS_CURRENT = 0;
+78         	PREAPPROV_CURRENT = 0;
+79         	BOOKED_CURRENT = 0;
+80         	NETLOANAMT_CURRENT = 0;
+81         	RENEW_AMT_CURRENT = 0;
+82         	NEW_AMT_CURRENT = 0;
+83         	OLD_AMTPAIDLAST_CURRENT = 0;
+84         	TOTALAPPCOST_CURRENT = 0;
+85         	TOTALLOANCOST_CURRENT = 0;
+86         	RENEW_FLAG_CURRENT = 0;
+87         	LARGE_BOOKED_CURRENT = 0;
+88         	LARGE_NETLOANAMT_CURRENT = 0;
+89         	LARGE_TOTALLOANCOST_CURRENT = 0;
+90         	LARGE_TOTALAPPCOST_CURRENT = 0;
+91         	LARGE_NEW_AMT_CURRENT = 0;
+92         	LARGE_RENEW_AMT_CURRENT = 0;
+93         	SMALL_BOOKED_CURRENT = 0;
+94         	SMALL_NETLOANAMT_CURRENT = 0;
+95         	SMALL_TOTALLOANCOST_CURRENT = 0;
+96         	SMALL_TOTALAPPCOST_CURRENT = 0;
+97         	SMALL_NEW_AMT_CURRENT = 0;
+98         	SMALL_RENEW_AMT_CURRENT = 0;
+99
+100        	IF APPYRMONTH = 201912 THEN DO;
+101        		TOTALAPPS_CURRENT = TOTALAPPS;
+102        		PREAPPROV_CURRENT = PREAPPROVED_FLAG;
+103        		TOTALAPPCOST_CURRENT = TOTALAPPCOST;
+104        	END;
+105
+106        	IF ENTYRMONTH = 201912 THEN DO;
+107        		BOOKED_CURRENT = BOOKED;
+108        		NETLOANAMT_CURRENT = NETLOANAMOUNT;
+109        		TOTALLOANCOST_CURRENT = TOTALLOANCOST;
+110        		RENEW_AMT_CURRENT = renew_amt;
+111        		RENEW_FLAG_CURRENT = RENEW_FLAG;
+112        		NEW_AMT_CURRENT = NEW_AMT;
+113        		OLD_AMTPAIDLAST_CURRENT = OLD_AMTPAIDLAST;
+114        	END;
+115
+116        	IF ENTYRMONTH = 201912 AND NETLOANAMOUNT > 2500 THEN DO;
+117        		LARGE_BOOKED_CURRENT = BOOKED;
+118        		LARGE_NETLOANAMT_CURRENT = NETLOANAMOUNT;
+119        		LARGE_TOTALLOANCOST_CURRENT = TOTALLOANCOST;
+120        		LARGE_TOTALAPPCOST_CURRENT = TOTALAPPCOST_CURRENT;
+121        		LARGE_NEW_AMT_CURRENT = NEW_AMT_CURRENT;
+122        		LARGE_RENEW_AMT_CURRENT = RENEW_AMT_CURRENT;
+123        	END;
+124
+125        	IF ENTYRMONTH = 201912 AND NETLOANAMOUNT <= 2500 THEN DO;
+126        		SMALL_BOOKED_CURRENT = BOOKED;
+127        		SMALL_NETLOANAMT_CURRENT = NETLOANAMOUNT;
+128        		SMALL_TOTALLOANCOST_CURRENT = TOTALLOANCOST;
+129        		SMALL_TOTALAPPCOST_CURRENT = TOTALAPPCOST_CURRENT;
+130        		SMALL_NEW_AMT_CURRENT = NEW_AMT_CURRENT;
+131        		SMALL_RENEW_AMT_CURRENT = RENEW_AMT_CURRENT;
+132        	END;
+133        RUN;
+NOTE: DATA WORK.REPORTS_TABLE
+
+NOTE: A missing value is less than every number, so comparisons were true for missing
+      values. To leave them out, write "not missing(x) and" before the comparison.
+      Each place is given by: (Number of times) at (Line):(Column).
+      1 at 125:43
+
+NOTE: There were 5 observations read from the data set WORK.REPORTS_TABLE_5.
+NOTE: The data set WORK.REPORTS_TABLE has 5 observations and 39 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+134
+135        *** Generate ALL_BY_SOURCE report -------------------------------- ***;
+136        PROC SQL;
+137           CREATE TABLE ALL_BY_SOURCE AS
+138           SELECT
+139           		  /* Total Apps */
+140                    (SUM(t1.TOTALAPPS_CURRENT)) AS 'Total Apps'n,
+141                  /* #PQ */
+142                    (SUM(t1.PREAPPROV_CURRENT)) AS '#PQ'n,
+143                  /* % PQ */
+144                    ((SUM(t1.PREAPPROV_CURRENT)) / (SUM(t1.TOTALAPPS_CURRENT)))
+145        				FORMAT=PERCENT8.2 AS '% PQ'n,
+146        		  /* Large Booked */
+147                    (SUM(t1.LARGE_BOOKED_CURRENT)) AS Large_Booked,
+148        		  /* Small Booked */
+149                    (SUM(t1.SMALL_BOOKED_CURRENT)) AS Small_Booked,
+150                  /* Booked */
+151                    (SUM(t1.BOOKED_CURRENT)) AS Booked,
+152                  /* Book Rate */
+153                    ((SUM(t1.BOOKED_CURRENT)) / (SUM(t1.TOTALAPPS_CURRENT)))
+154        				FORMAT=PERCENT8.2 AS 'Book Rate'n,
+155                  /* PQ Book Rate */
+156                    ((SUM(t1.BOOKED_CURRENT)) / (SUM(t1.PREAPPROV_CURRENT)))
+157        				FORMAT=PERCENT8.2 AS 'PQ Book Rate'n,
+158        		  /* $ Large Total Adv */
+159                    (SUM(t1.LARGE_NETLOANAMT_CURRENT))
+160        				FORMAT=DOLLAR8. AS '$ Large Total Adv'n,
+161        		  /* $ Small Total Adv */
+162                    (SUM(t1.SMALL_NETLOANAMT_CURRENT))
+163        				FORMAT=DOLLAR8. AS '$ Small Total Adv'n,
+164                  /* $ Total Adv */
+165                    (SUM(t1.NETLOANAMT_CURRENT))
+166        				FORMAT=DOLLAR8. AS '$ Total Adv'n,
+167                  /* $ Net Adv */
+168                    ( (SUM(t1.NEW_AMT_CURRENT)) + (SUM(t1.RENEW_AMT_CURRENT)))
+169        				FORMAT=DOLLAR8. AS '$ Net Adv'n,
+170                  /* avg adv */
+171                    (( (SUM(t1.NEW_AMT_CURRENT)) +
+172        				(SUM(t1.RENEW_AMT_CURRENT))) /
+173        				(SUM(t1.BOOKED_CURRENT)))
+174        				FORMAT=DOLLAR8. AS 'avg adv'n,
+175                  /* % Renewal */
+176                    ((SUM(t1.RENEW_FLAG_CURRENT)) / (SUM(t1.BOOKED_CURRENT)))
+177        				FORMAT=PERCENT8.2 AS '% Renewal'n,
+178                  /* # Renewal */
+179                    (SUM(t1.RENEW_FLAG_CURRENT)) AS '# Renewal'n,
+180                  /* $ Renew */
+181                    (SUM(t1.RENEW_AMT_CURRENT)) FORMAT=DOLLAR8. AS '$ Renew'n,
+182                  /* Total App Cost */
+183                    (SUM(t1.TOTALAPPCOST_CURRENT))
+184        				FORMAT=DOLLAR8. AS 'Total App Cost'n,
+185                  /* Cost Per Loan */
+186                    (AVG(t1.COSTPERLOAN)) FORMAT=DOLLAR8. AS 'Cost Per Loan'n,
+187                  /* Total Loan Cost */
+188                    (SUM(t1.TOTALLOANCOST_CURRENT))
+189        				FORMAT=DOLLAR8. AS 'Total Loan Cost'n,
+190                  /* Total Cost */
+191                    ((SUM(t1.TOTALLOANCOST_CURRENT)) +
+192        				(SUM(t1.TOTALAPPCOST_CURRENT)))
+193        				FORMAT=DOLLAR8. AS 'Total Cost'n,
+194        		  /* Large CPK */
+195                    (((SUM(t1.LARGE_TOTALLOANCOST_CURRENT)) +
+196                        (SUM(t1.LARGE_TOTALAPPCOST_CURRENT))) /
+197                        ( (SUM(t1.LARGE_NEW_AMT_CURRENT)) +
+198                        (SUM(t1.LARGE_RENEW_AMT_CURRENT))) * 1000)
+199                        FORMAT=DOLLAR8. AS Large_CPK,
+200        		  /* Small CPK */
+201                    (((SUM(t1.SMALL_TOTALLOANCOST_CURRENT)) +
+202                        (SUM(t1.SMALL_TOTALAPPCOST_CURRENT))) /
+203                        ( (SUM(t1.SMALL_NEW_AMT_CURRENT)) +
+204                        (SUM(t1.SMALL_RENEW_AMT_CURRENT))) * 1000)
+205                        FORMAT=DOLLAR8. AS Small_CPK,
+206        		  /* CPK */
+207                    (((SUM(t1.TOTALLOANCOST_CURRENT)) +
+208        				(SUM(t1.TOTALAPPCOST_CURRENT))) /
+209        				( (SUM(t1.NEW_AMT_CURRENT)) +
+210                    	(SUM(t1.RENEW_AMT_CURRENT))) * 1000)
+211        				FORMAT=DOLLAR8. AS CPK
+212              FROM WORK.REPORTS_TABLE t1;
+213        QUIT;
+NOTE: PROC SQL 
+
+NOTE: Table WORK.ALL_BY_SOURCE created, with 1 rows and 23 columns.
+NOTE: PROC SQL statement used.
+214
+215        PROC SQL;
+216           CREATE TABLE ALL_BY_ClassTranslation AS
+217           SELECT t1.ClassTranslation,
+218           		  /* Total Apps */
+219                    (SUM(t1.TOTALAPPS_CURRENT)) AS 'Total Apps'n,
+220                  /* #PQ */
+221                    (SUM(t1.PREAPPROV_CURRENT)) AS '#PQ'n,
+222                  /* % PQ */
+223                    ((SUM(t1.PREAPPROV_CURRENT)) / (SUM(t1.TOTALAPPS_CURRENT)))
+224        				FORMAT=PERCENT8.2 AS '% PQ'n,
+225        		  /* Large Booked */
+226                    (SUM(t1.LARGE_BOOKED_CURRENT)) AS Large_Booked,
+227        		  /* Small Booked */
+228                    (SUM(t1.SMALL_BOOKED_CURRENT)) AS Small_Booked,
+229                  /* Booked */
+230                    (SUM(t1.BOOKED_CURRENT)) AS Booked,
+231                  /* Book Rate */
+232                    ((SUM(t1.BOOKED_CURRENT)) / (SUM(t1.TOTALAPPS_CURRENT)))
+233        				FORMAT=PERCENT8.2 AS 'Book Rate'n,
+234                  /* PQ Book Rate */
+235                    ((SUM(t1.BOOKED_CURRENT)) / (SUM(t1.PREAPPROV_CURRENT)))
+236        				FORMAT=PERCENT8.2 AS 'PQ Book Rate'n,
+237        		  /* $ Large Total Adv */
+238                    (SUM(t1.LARGE_NETLOANAMT_CURRENT))
+239        				FORMAT=DOLLAR8. AS '$ Large Total Adv'n,
+240        		  /* $ Small Total Adv */
+241                    (SUM(t1.SMALL_NETLOANAMT_CURRENT))
+242        				FORMAT=DOLLAR8. AS '$ Small Total Adv'n,
+243                  /* $ Total Adv */
+244                    (SUM(t1.NETLOANAMT_CURRENT))
+245        				FORMAT=DOLLAR8. AS '$ Total Adv'n,
+246                  /* $ Net Adv */
+247                    ( (SUM(t1.NEW_AMT_CURRENT)) + (SUM(t1.RENEW_AMT_CURRENT)))
+248        				FORMAT=DOLLAR8. AS '$ Net Adv'n,
+249                  /* avg adv */
+250                    (( (SUM(t1.NEW_AMT_CURRENT)) +
+251        				(SUM(t1.RENEW_AMT_CURRENT))) /
+252        				(SUM(t1.BOOKED_CURRENT)))
+253        				FORMAT=DOLLAR8. AS 'avg adv'n,
+254                  /* % Renewal */
+255                    ((SUM(t1.RENEW_FLAG_CURRENT)) / (SUM(t1.BOOKED_CURRENT)))
+256        				FORMAT=PERCENT8.2 AS '% Renewal'n,
+257                  /* # Renewal */
+258                    (SUM(t1.RENEW_FLAG_CURRENT)) AS '# Renewal'n,
+259                  /* $ Renew */
+260                    (SUM(t1.RENEW_AMT_CURRENT)) FORMAT=DOLLAR8. AS '$ Renew'n,
+261                  /* Total App Cost */
+262                    (SUM(t1.TOTALAPPCOST_CURRENT))
+263        				FORMAT=DOLLAR8. AS 'Total App Cost'n,
+264                  /* Cost Per Loan */
+265                    (AVG(t1.COSTPERLOAN)) FORMAT=DOLLAR8. AS 'Cost Per Loan'n,
+266                  /* Total Loan Cost */
+267                    (SUM(t1.TOTALLOANCOST_CURRENT))
+268        				FORMAT=DOLLAR8. AS 'Total Loan Cost'n,
+269                  /* Total Cost */
+270                    ((SUM(t1.TOTALLOANCOST_CURRENT)) +
+271        				(SUM(t1.TOTALAPPCOST_CURRENT)))
+272        				FORMAT=DOLLAR8. AS 'Total Cost'n,
+273        		  /* Large CPK */
+274                    (((SUM(t1.LARGE_TOTALLOANCOST_CURRENT)) +
+275                        (SUM(t1.LARGE_TOTALAPPCOST_CURRENT))) /
+276                        ( (SUM(t1.LARGE_NEW_AMT_CURRENT)) +
+277                        (SUM(t1.LARGE_RENEW_AMT_CURRENT))) * 1000)
+278                        FORMAT=DOLLAR8. AS Large_CPK,
+279        		  /* Small CPK */
+280                    (((SUM(t1.SMALL_TOTALLOANCOST_CURRENT)) +
+281                        (SUM(t1.SMALL_TOTALAPPCOST_CURRENT))) /
+282                        ( (SUM(t1.SMALL_NEW_AMT_CURRENT)) +
+283                        (SUM(t1.SMALL_RENEW_AMT_CURRENT))) * 1000)
+284                        FORMAT=DOLLAR8. AS Small_CPK,
+285        		  /* CPK */
+286                    (((SUM(t1.TOTALLOANCOST_CURRENT)) +
+287        				(SUM(t1.TOTALAPPCOST_CURRENT))) /
+288        				( (SUM(t1.NEW_AMT_CURRENT)) +
+289                    	(SUM(t1.RENEW_AMT_CURRENT))) * 1000)
+290        				FORMAT=DOLLAR8. AS CPK
+291              FROM WORK.REPORTS_TABLE t1
+292        	  GROUP BY t1.ClassTranslation;
+293        QUIT;
+NOTE: PROC SQL 
+
+NOTE: Table WORK.ALL_BY_CLASSTRANSLATION created, with 2 rows and 24 columns.
+NOTE: PROC SQL statement used.

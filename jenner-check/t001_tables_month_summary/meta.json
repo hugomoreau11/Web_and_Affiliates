@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_tables_month_summary",
+  "source_file": "4) Tables.sas",
+  "source_blob_sha": "5960161dd313ef23a6d07407093fa22c265f3151",
+  "source_commit": "48c58e08e13bbb1c13033885e402f2307f759035",
+  "notes": "lines 1-69: PROC FORMAT picture + first PROC TABULATE month summary/Web Leads tables; ALL_LEADS_3 mocked with datalines in autoexec"
+}
